@@ -388,7 +388,11 @@
                 e('div', { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", fontSize: "11px" } },
                   e('div', null,
                     e('div', { style: { color: "#6b6b7b", marginBottom: "4px" } }, "Peak"),
-                    e('div', { style: { fontSize: "18px", fontWeight: 500, color: "#fff" } }, curveMetrics.peakUtilization)
+                    e('div', { style: { fontSize: "18px", fontWeight: 500, color: "#fff" } }, curveMetrics.peakUtilization),
+                    // Show effective demand peak when it differs from consumed peak
+                    Math.abs(parseFloat(curveMetrics.peakDemand) - parseFloat(curveMetrics.peakUtilization)) > 0.5 &&
+                      e('div', { style: { fontSize: "11px", color: "#f59e0b", marginTop: "4px" } },
+                        "(" + curveMetrics.peakDemand + " eff.)")
                   ),
                   e('div', null,
                     e('div', { style: { color: "#6b6b7b", marginBottom: "4px" } }, "Avg"),

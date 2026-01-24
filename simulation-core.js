@@ -229,10 +229,17 @@ export const runFullSimulation = (machines, curves, queueTimeout) => {
     const peakCurveUtilization = top180Curve.reduce((sum, d) => sum + d.usage, 0) / 180;
     const avgCurveUtilization = utilizationByCurve[curve.id] / 1440;
 
+    // Calculate effective demand peak (as if infinite capacity)
+    const curveDemandValues = demandByCurve[curve.id];
+    const sortedCurveDemand = [...curveDemandValues].sort((a, b) => b - a);
+    const top180Demand = sortedCurveDemand.slice(0, 180);
+    const peakCurveDemand = top180Demand.reduce((sum, d) => sum + d, 0) / 180;
+
     metricsByCurve[curve.id] = {
       totalUtilization: Math.round(utilizationByCurve[curve.id]),
       peakUtilization: peakCurveUtilization.toFixed(1),
       avgUtilization: avgCurveUtilization.toFixed(1),
+      peakDemand: peakCurveDemand.toFixed(1),
       shedDemand: Math.round(shedByCurve[curve.id]),
       shedPercent: ((shedByCurve[curve.id] / curve.totalDemand) * 100).toFixed(1),
     };
