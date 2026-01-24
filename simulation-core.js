@@ -217,6 +217,11 @@ export const runFullSimulation = (machines, curves, queueTimeout) => {
   const peakUtilization = top180.reduce((sum, d) => sum + d.usage, 0) / 180;
   const avgUtilization = totalUtilization / 1440;
 
+  // Calculate effective peak demand (as if infinite capacity)
+  const sortedByDemand = [...demandValues].sort((a, b) => b.demand - a.demand);
+  const top180Demand = sortedByDemand.slice(0, 180);
+  const peakDemand = top180Demand.reduce((sum, d) => sum + d.demand, 0) / 180;
+
   // Calculate aggregate total demand across all curves
   const aggregateTotalDemand = curves.reduce((sum, curve) => sum + curve.totalDemand, 0);
 
@@ -250,6 +255,7 @@ export const runFullSimulation = (machines, curves, queueTimeout) => {
     metrics: {
       totalUtilization: Math.round(totalUtilization),
       peakUtilization: peakUtilization.toFixed(1),
+      peakDemand: peakDemand.toFixed(1),
       avgUtilization: avgUtilization.toFixed(1),
       peakPercent: ((peakUtilization / machines) * 100).toFixed(1),
       avgPercent: ((avgUtilization / machines) * 100).toFixed(1),

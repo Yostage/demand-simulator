@@ -109,6 +109,7 @@
       const [machines, setMachines] = useState(initial.machines);
       const [queueTimeout, setQueueTimeout] = useState(initial.queueTimeout);
       const [curves, setCurves] = useState(initial.curves);
+      const [clampYAxis, setClampYAxis] = useState(true);
 
       // Helper to update a specific curve
       const updateCurve = (index, updates) => {
@@ -153,8 +154,10 @@
         return runFullSimulation(machines, curves, queueTimeout);
       }, [machines, curves, queueTimeout]);
 
-      const maxDemand = Math.max(...data.map((d) => d.inputDemand));
-      const yMax = Math.max(machines * 1.1, maxDemand * 1.1);
+      const maxDemand = Math.max(...data.map((d) => Math.max(d.inputDemand, d.queuedDemand)));
+      const yMax = clampYAxis
+        ? Math.min(Math.max(machines * 1.1, maxDemand * 1.1), machines * 2)
+        : Math.max(machines * 1.1, maxDemand * 1.1);
 
       return e('div', { style: { minHeight: "100vh", padding: "32px" } },
         // Header
@@ -408,7 +411,10 @@
             e('div', { style: { background: "rgba(249,115,22,0.1)", border: "1px solid rgba(249,115,22,0.2)", borderRadius: "8px", padding: "20px" } },
               e('div', { style: { fontSize: "10px", color: "#fb923c", marginBottom: "4px", letterSpacing: "1px", textTransform: "uppercase" } }, "Peak Utilization"),
               e('div', { style: { fontSize: "24px", fontWeight: 500, color: "#fb923c" } }, metrics.peakUtilization),
-              e('div', { style: { fontSize: "11px", color: "#9a9aaa" } }, metrics.peakPercent + "%")
+              e('div', { style: { fontSize: "11px", color: "#9a9aaa" } }, metrics.peakPercent + "%"),
+              Math.abs(parseFloat(metrics.peakDemand) - parseFloat(metrics.peakUtilization)) > 0.5 &&
+                e('div', { style: { fontSize: "11px", color: "#9a9aaa", marginTop: "4px" } },
+                  "(" + metrics.peakDemand + " eff.)")
             ),
             e('div', { style: { background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: "8px", padding: "20px" } },
               e('div', { style: { fontSize: "10px", color: "#4ade80", marginBottom: "4px", letterSpacing: "1px", textTransform: "uppercase" } }, "Avg Utilization"),
@@ -493,6 +499,12 @@
                 e('span', { style: { display: "flex", alignItems: "center", gap: "6px" } },
                   e('span', { style: { width: "12px", height: "8px", background: "linear-gradient(180deg, #ef4444 0%, rgba(239,68,68,0.2) 100%)", display: "inline-block", borderRadius: "2px" } }),
                   e('span', { style: { color: "#9a9aaa" } }, "Shed (timeout)")
+                ),
+                e('span', { style: { display: "flex", alignItems: "center", gap: "6px", marginLeft: "8px", borderLeft: "1px solid #3a3a4a", paddingLeft: "12px" } },
+                  e('label', { style: { display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" } },
+                    e('input', { type: "checkbox", checked: clampYAxis, onChange: () => setClampYAxis(!clampYAxis), style: { accentColor: "#6366f1" } }),
+                    e('span', { style: { color: "#9a9aaa" } }, "Clamp Y")
+                  )
                 )
               )
             ),
@@ -515,7 +527,7 @@
                     )
                   ),
                   e(XAxis, { dataKey: "time", tick: { fill: "#5a5a6a", fontSize: 10 }, axisLine: { stroke: "#2a2a3a" }, tickLine: { stroke: "#2a2a3a" }, interval: 23 }),
-                  e(YAxis, { domain: [0, yMax], tick: { fill: "#5a5a6a", fontSize: 10, fontFamily: "'SF Mono', 'Fira Code', 'Consolas', monospace" }, axisLine: { stroke: "#2a2a3a" }, tickLine: { stroke: "#2a2a3a" }, label: { value: "CIDU", angle: -90, position: "insideLeft", fill: "#5a5a6a", fontSize: 10, dx: -10 }, tickFormatter: (value) => Math.round(value).toString() }),
+                  e(YAxis, { domain: [0, yMax], allowDataOverflow: true, tick: { fill: "#5a5a6a", fontSize: 10, fontFamily: "'SF Mono', 'Fira Code', 'Consolas', monospace" }, axisLine: { stroke: "#2a2a3a" }, tickLine: { stroke: "#2a2a3a" }, label: { value: "CIDU", angle: -90, position: "insideLeft", fill: "#5a5a6a", fontSize: 10, dx: -10 }, tickFormatter: (value) => Math.round(value).toString() }),
                   e(Tooltip, { contentStyle: { background: "#1a1a24", border: "1px solid #2a2a3a", borderRadius: "8px", fontSize: "12px" }, labelStyle: { color: "#9a9aaa" }, formatter: (value, name) => {
                     if (name === "actualUtilization") return [value.toFixed(1), "Actual"];
                     if (name === "inputDemand") return [value.toFixed(1), "Input"];
